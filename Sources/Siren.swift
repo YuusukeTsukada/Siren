@@ -68,6 +68,10 @@ public final class Siren: NSObject {
     /// The completion handler used to return the results or errors returned by Siren.
     private var resultsHandler: ResultsHandler?
     
+    /// KnownError以外の場合の例外処理
+    public typealias UnknownErrorHandler = (Error) -> Void
+    private var unknownErrorHandler: UnknownErrorHandler?
+    
     /// The deinitialization method that clears out all observers,
     deinit {
         presentationManager.cleanUp()
@@ -85,8 +89,9 @@ public extension Siren {
     ///   - performCheck: Defines how the version check flow is entered. Defaults to `.onForeground`.
     ///   - handler: Returns the metadata around a successful version check and interaction with the update modal or it returns nil.
     func wail(performCheck: PerformCheck = .onForeground,
-              completion handler: ResultsHandler? = nil) {
+              completion handler: ResultsHandler? = nil, unknownErrorHandler: UnknownErrorHandler? = nil) {
         resultsHandler = handler
+        self.unknownErrorHandler = unknownErrorHandler
 
         switch performCheck {
         case .onDemand:
@@ -139,6 +144,7 @@ private extension Siren {
             self.resultsHandler?(.failure(error))
         } catch {
             // Do nothing. Silences exhaustive error.
+            self.unknownErrorHandler?(error)
         }
     }
 
